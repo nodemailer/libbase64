@@ -17,7 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Architecture
 
-`libbase64` is a small base64 codec used by Nodemailer, libmime, mailsplit/mailparser, ImapFlow, WildDuck and EmailEngine for MIME bodies, so output compatibility matters. It is written in TypeScript in a single file, `src/libbase64.ts`, and published as a dual package: ES modules in `dist/esm/` and CommonJS in `dist/cjs/`, each with type declarations. Node.js 20 or newer (`engines.node`). No runtime dependencies; keep it that way.
+`libbase64` is a small base64 codec used by libmime, mailsplit/mailparser, ImapFlow, WildDuck and EmailEngine for MIME bodies (Nodemailer uses it only in its tests), so output compatibility matters. It is written in TypeScript in a single file, `src/libbase64.ts`, and published as a dual package: ES modules in `dist/esm/` and CommonJS in `dist/cjs/`, each with type declarations. Node.js 20 or newer (`engines.node`). No runtime dependencies; keep it that way.
 
 Exports: `encode`, `decode`, `wrap`, `Encoder`, `Decoder`, the `EncoderOptions`/`DecoderOptions` types, and a default export object with the five runtime members.
 
@@ -39,9 +39,9 @@ Nodemailer has its own copy of the encoder (`../nodemailer/src/base64/`), a fix 
 
 ## Platform constraints
 
-Both rules come from EmailEngine, which ships as a `@yao-pkg/pkg` binary: pkg snapshots a CommonJS module graph and cannot load ES modules.
+The CommonJS rule comes from EmailEngine, which ships as a `@yao-pkg/pkg` binary: pkg snapshots a CommonJS module graph and cannot load ES modules. The Node.js minimum is this package's own, EmailEngine itself needs Node 22.19 or newer.
 
-- **Node.js 20 is the minimum supported version.** Runtime code, tests and tooling must work on Node 20, 22 and 24 (`engines.node` is `>=20.0.0`, `@types/node` stays on the 20.x line).
+- **Node.js 20 is the minimum supported version.** Runtime code, tests and tooling must work on Node 20, 22, 24 and latest (`engines.node` is `>=20.0.0`, `@types/node` stays on the 20.x line).
 - **Everything that reaches runtime must be genuinely CommonJS-loadable.** `require()` of the CommonJS build and of every runtime dependency, transitive ones included, must work with `--no-experimental-require-module`. Node 22+ (and 20.19) can `require()` an ES module by default, which hides an ESM-only dependency until the pkg binary fails. A CommonJS entry that only wraps a dynamic `import()` does not count.
 - **Check:** `npm run test:cjs`. Run it after `npm run update` or any dependency change; CI runs it on Node 22 and 24.
 - There are no runtime dependencies. Should one ever be added, it must be CommonJS; never add or upgrade to an ESM-only dependency, and when a dependency's next major is ESM-only, pin the last CommonJS major in `.ncurc.cjs` (`reject`, or a `target` of `minor`/`patch`) with a comment giving the reason.
